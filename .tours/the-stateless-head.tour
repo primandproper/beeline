@@ -1,0 +1,256 @@
+{
+  "$schema": "https://raw.githubusercontent.com/primandproper/docent/main/schema/tour.v1.json",
+  "docent": 1,
+  "title": "The stateless head",
+  "description": "How any number of identical serve processes share one working set: what lives in Postgres, how a pair is claimed and refreshed, what is elected, and what a read returns.",
+  "repos": {
+    "beeline": {
+      "remote": "git@github.com:primandproper/beeline.git",
+      "ref": "main",
+      "stamp": "396353c5dc86f90c1dda00e027a57025e93e5fae"
+    }
+  },
+  "map": { "file": "the-stateless-head/map.mmd" },
+  "tags": ["serve", "postgres", "freshness", "leases", "advisory-locks"],
+  "isPrimary": true,
+  "generatedBy": {
+    "agent": "claude-code",
+    "model": "claude-fable-5-2",
+    "at": "2026-12-01T01:32:13Z"
+  },
+  "steps": [
+    {
+      "id": "overview",
+      "title": "N heads, none of them special",
+      "description": "What a serve head keeps in Postgres, what it keeps in memory, and the path this tour follows from boot to a read.",
+      "body": "the-stateless-head/01-overview.md"
+    },
+    {
+      "id": "serve",
+      "mapFocus": ["head"],
+      "title": "What serve constructs",
+      "repo": "beeline",
+      "file": "internal/cli/serve.go",
+      "pattern": "backend, err := a\\.buildBackend\\(ctx, &mcfg\\)",
+      "line": 83,
+      "selection": {
+        "start": { "line": 83, "character": 1 },
+        "end": { "line": 118, "character": 200 }
+      },
+      "description": "A head is a set of handles onto shared storage plus one Coordinator that holds the only in-process state worth naming.",
+      "body": "the-stateless-head/02-serve.md",
+      "contentHash": "sha256:f591965ee61abf5ceebb5bcbf54f4e5ed254fea61a5733d70d50ef6bdda06816"
+    },
+    {
+      "id": "backend",
+      "transition": "call",
+      "mapFocus": ["head", "e4", "config", "e5", "locks", "e6", "index", "e7", "store"],
+      "title": "One backend, every field populated",
+      "repo": "beeline",
+      "file": "internal/cli/backend.go",
+      "pattern": "^func \\(a \\*application\\) buildBackend\\(",
+      "line": 68,
+      "selection": {
+        "start": { "line": 68, "character": 1 },
+        "end": { "line": 143, "character": 200 }
+      },
+      "description": "The index, the config repositories and the locker are all built over one Postgres pool. Only the hot store is a choice.",
+      "body": "the-stateless-head/03-backend.md",
+      "contentHash": "sha256:365590e340d5084052e6e7f03d1c82d85e5c4e0ff57f3325ff3291d9d8371be4"
+    },
+    {
+      "id": "boot-seed",
+      "mapFocus": ["head", "e5", "locks", "e6", "index"],
+      "title": "Edge case: two heads boot at once",
+      "repo": "beeline",
+      "file": "internal/control/control.go",
+      "pattern": "^func \\(c \\*Coordinator\\) ResumeEnabled\\(",
+      "line": 556,
+      "selection": {
+        "start": { "line": 548, "character": 1 },
+        "end": { "line": 598, "character": 200 }
+      },
+      "description": "Booting heads queue on one advisory lock. The first seeds the shared index; the rest find it populated and only build their own snapshot.",
+      "body": "the-stateless-head/04-boot-seed.md",
+      "contentHash": "sha256:61a0e2bf62d0a281c2720358ddc201f133a3dc87663d02a01ca3f0b506dff464"
+    },
+    {
+      "id": "seed",
+      "transition": "call",
+      "mapFocus": ["head", "e6", "index"],
+      "title": "Seeding: shared rows, private snapshot",
+      "repo": "beeline",
+      "file": "internal/control/control.go",
+      "pattern": "^func \\(c \\*Coordinator\\) seedLocked\\(",
+      "line": 1156,
+      "selection": {
+        "start": { "line": 1156, "character": 1 },
+        "end": { "line": 1184, "character": 200 }
+      },
+      "description": "One function writes to both sides of the split: pair rows into Postgres for everyone, and a routing snapshot into this process only.",
+      "body": "the-stateless-head/05-seed.md",
+      "contentHash": "sha256:b28a0d5a6da2ddf1f48ea7febad79f874213e5785f0f146033851918bff47e05"
+    },
+    {
+      "id": "pairs",
+      "mapFocus": ["head"],
+      "title": "What a pair is",
+      "repo": "beeline",
+      "file": "internal/tessellate/tessellate.go",
+      "pattern": "^func PairsFromCells\\(",
+      "line": 38,
+      "selection": {
+        "start": { "line": 38, "character": 1 },
+        "end": { "line": 90, "character": 200 }
+      },
+      "description": "A pair is one directed origin cell to destination cell estimate for one profile, at one resolution, in one area. This is where the set is derived.",
+      "body": "the-stateless-head/06-pairs.md",
+      "contentHash": "sha256:e28960091f301aa189bae8df3a4f4d021d6ba0a60836e7e1bbd6c6062998f48e"
+    },
+    {
+      "id": "freshness-row",
+      "mapFocus": ["index"],
+      "title": "One row per pair",
+      "repo": "beeline",
+      "file": "internal/store/postgres/migrations/0002_pair_freshness.sql",
+      "pattern": "^CREATE TABLE pair_freshness \\(",
+      "line": 11,
+      "selection": {
+        "start": { "line": 11, "character": 1 },
+        "end": { "line": 30, "character": 200 }
+      },
+      "description": "The freshness index is a table. A row is a pair's schedule: when it was computed, when it goes stale, and who holds it until when.",
+      "body": "the-stateless-head/07-freshness-row.md",
+      "contentHash": "sha256:b1fc7622ad5ce6730ff085d6b731659ccf371a2ee1e29965a1e820593f0f603f"
+    },
+    {
+      "id": "worker",
+      "mapFocus": ["follower", "e3", "head", "e8", "engine"],
+      "title": "The refresh loop has no idea where it runs",
+      "repo": "beeline",
+      "file": "internal/refresh/worker.go",
+      "pattern": "^func \\(p \\*Pool\\) work\\(",
+      "line": 85,
+      "selection": {
+        "start": { "line": 85, "character": 1 },
+        "end": { "line": 112, "character": 200 }
+      },
+      "description": "Claim, compute, submit, repeat. The same loop runs inside a head or inside a work follower, and neither is assigned anything.",
+      "body": "the-stateless-head/08-worker.md",
+      "contentHash": "sha256:2ebcf2a75a8337f7ff2d5a41d5b1b09c8ec1fa828a83d80fadee13be74822bae"
+    },
+    {
+      "id": "claim",
+      "transition": "call",
+      "mapFocus": ["head", "e6", "index"],
+      "title": "Claim: one statement keeps two heads off one pair",
+      "repo": "beeline",
+      "file": "internal/freshness/postgres/index.go",
+      "pattern": "^func \\(i \\*Index\\) Claim\\(",
+      "line": 212,
+      "selection": {
+        "start": { "line": 212, "character": 1 },
+        "end": { "line": 243, "character": 200 }
+      },
+      "description": "Due-ness, priority and the lease are decided by the database in a single statement, on the database's clock.",
+      "body": "the-stateless-head/09-claim.md",
+      "contentHash": "sha256:2e68f447011cbed5a3dbbc8ff4419dafe2282576531f21c6fb2070a455e46191"
+    },
+    {
+      "id": "lost-lease",
+      "mapFocus": ["head", "e6", "index", "e7", "store"],
+      "title": "Edge case: a worker dies holding leases",
+      "repo": "beeline",
+      "file": "internal/freshness/postgres/index.go",
+      "pattern": "SET computed_at = now\\(\\),",
+      "line": 277,
+      "selection": {
+        "start": { "line": 275, "character": 1 },
+        "end": { "line": 288, "character": 200 }
+      },
+      "description": "This UPDATE is what a finished refresh does to a row. If it never runs, nothing notices: the lease lapses and the pair is claimed again.",
+      "body": "the-stateless-head/10-lost-lease.md",
+      "contentHash": "sha256:5a6be7deb48d96639df7bb7ae9691d94d70cf19b1a27422be92f4288ab9fc22f"
+    },
+    {
+      "id": "locks",
+      "mapFocus": ["head", "e5", "locks"],
+      "title": "Where election lives",
+      "repo": "beeline",
+      "file": "internal/store/postgres/locks.go",
+      "pattern": "^type AdvisoryLocker struct",
+      "line": 37,
+      "selection": {
+        "start": { "line": 17, "character": 1 },
+        "end": { "line": 39, "character": 200 }
+      },
+      "description": "Three lock names over transaction-scoped Postgres advisory locks. Leadership is never held longer than one callback.",
+      "body": "the-stateless-head/11-locks.md",
+      "contentHash": "sha256:6e6a33ee2d55041027ef3b6daf58181a43ab981cf39d1d9a977063ee0b28fac9"
+    },
+    {
+      "id": "janitor",
+      "mapFocus": ["head", "e5", "locks", "e6", "index", "e7", "store"],
+      "title": "The janitor: elected once per tick",
+      "repo": "beeline",
+      "file": "internal/cli/serve.go",
+      "pattern": "^func \\(a \\*application\\) runSweeper\\(",
+      "line": 368,
+      "selection": {
+        "start": { "line": 361, "character": 1 },
+        "end": { "line": 400, "character": 200 }
+      },
+      "description": "Every head ticks every second and tries the lock. The winner sweeps, a loser does nothing, and killing the winner costs one tick.",
+      "body": "the-stateless-head/12-janitor.md",
+      "contentHash": "sha256:69255a6094278e35194965e667a91b8747b74a9a4b3cd9b54c11040043714778"
+    },
+    {
+      "id": "config-watcher",
+      "mapFocus": ["operator", "e2", "head", "e4", "config"],
+      "title": "An operator change reaches every head",
+      "repo": "beeline",
+      "file": "internal/cli/serve.go",
+      "pattern": "^func \\(a \\*application\\) runConfigWatcher\\(",
+      "line": 322,
+      "selection": {
+        "start": { "line": 315, "character": 1 },
+        "end": { "line": 359, "character": 200 }
+      },
+      "description": "Each head polls two generation counters and rebuilds its private snapshot when one moves. Nothing is pushed.",
+      "body": "the-stateless-head/13-config-watcher.md",
+      "contentHash": "sha256:d66e5430b72fc0de8b4a470a3b2f752eea02c087bf72c7742d6b6486c55302cb"
+    },
+    {
+      "id": "engine",
+      "mapFocus": ["head", "e8", "engine"],
+      "title": "The routing engine seam",
+      "repo": "beeline",
+      "file": "internal/beeline/interfaces.go",
+      "pattern": "^type RoutingEngine interface",
+      "line": 12,
+      "selection": {
+        "start": { "line": 8, "character": 1 },
+        "end": { "line": 25, "character": 200 }
+      },
+      "description": "Everything that computes an estimate goes through Table, resolved per area. Today the implementation behind it is Haversine.",
+      "body": "the-stateless-head/14-engine.md",
+      "contentHash": "sha256:240a36fe345dfaa497b5b397862c331ce484a4f969a35b5ca53c6ea06785c188"
+    },
+    {
+      "id": "read",
+      "mapFocus": ["caller", "e1", "head", "e7", "store", "e6", "index"],
+      "title": "The read path: stale or missing still answers",
+      "repo": "beeline",
+      "file": "internal/query/query.go",
+      "pattern": "got, err := h\\.store\\.BatchGet\\(ctx, \\[\\]beeline\\.PairKey\\{plan\\.key\\}\\)",
+      "line": 153,
+      "selection": {
+        "start": { "line": 153, "character": 1 },
+        "end": { "line": 199, "character": 200 }
+      },
+      "description": "A stale hit returns the old value with stale:true and bumps the pair. A miss is computed on the spot. No head needs to have seen the pair before.",
+      "body": "the-stateless-head/15-read.md",
+      "contentHash": "sha256:212a2084dfce37898f2023d4232d9ce7b4c3ea33aa31e0d07e36c15808157c1f"
+    }
+  ]
+}

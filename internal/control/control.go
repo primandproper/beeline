@@ -27,7 +27,7 @@ import (
 	"github.com/primandproper/primitives-go/v2/distributedlock/noop"
 )
 
-// AreasRepository persists service-area definitions. The SQLite store satisfies it;
+// AreasRepository persists service-area definitions. The Postgres store satisfies it;
 // it is declared here (consumer-side) so the control plane does not depend on a
 // concrete database package.
 type AreasRepository interface {
@@ -41,7 +41,7 @@ type AreasRepository interface {
 
 // ProvidersRepository persists operator-defined routing-provider specs — the
 // control-plane half of the registry (built-ins are synthesized, never stored).
-// The SQLite store satisfies it.
+// The Postgres store satisfies it.
 type ProvidersRepository interface {
 	ListProviders(ctx context.Context) ([]beeline.ProviderSpec, error)
 	UpsertProvider(ctx context.Context, spec *beeline.ProviderSpec) error
@@ -55,7 +55,7 @@ type ProvidersRepository interface {
 type EngineBuilder func(spec *beeline.ProviderSpec) (beeline.RoutingEngine, error)
 
 // AreaIndex is the freshness-index seam: seed an area's pairs, remove them, sweep its
-// cold demand pairs, and report per-area freshness. The in-memory index satisfies it.
+// cold demand pairs, and report per-area freshness. Both freshness indexes satisfy it.
 type AreaIndex interface {
 	Seed(ctx context.Context, keys []beeline.PairKey) error
 	// Bump raises pairs' refresh priority (adding unknown keys as unpinned demand
@@ -81,17 +81,16 @@ type AreaStore interface {
 	Delete(ctx context.Context, keys []beeline.PairKey) error
 }
 
-// Locker serializes one area's lifecycle mutations across processes. A single
-// node needs no cross-process lock (the Coordinator's own mutex serializes
-// everything), so the default is a no-op; distributed mode injects a
-// Postgres advisory-lock implementation so two heads cannot interleave, say,
+// Locker serializes one area's lifecycle mutations across processes. `serve`
+// injects a Postgres advisory-lock implementation so two heads cannot interleave, say,
 // an Enable and a Disable of the same area between repository write and index
-// seed.
+// seed. A nil Locker gets a no-op, which is enough for one process (the tests):
+// the Coordinator's own mutex already serializes everything in it.
 type Locker interface {
 	WithAreaLock(ctx context.Context, id beeline.AreaID, fn func(ctx context.Context) error) error
 }
 
-// noopLocker is the single-node default: it delegates to primitives-go's no-op
+// noopLocker is the one-process default: it delegates to primitives-go's no-op
 // scoped locker, which runs fn unguarded. The area id is irrelevant to it, so
 // the key is a constant.
 type noopLocker struct {
@@ -214,7 +213,7 @@ type FreshnessDefaults struct {
 }
 
 // Config wires a Coordinator's seams and registry inputs. Locker is optional:
-// nil means single-node (no cross-process serialization needed).
+// nil means one process, as in tests (no cross-process serialization needed).
 type Config struct {
 	Areas           AreasRepository
 	Providers       ProvidersRepository
@@ -546,9 +545,7 @@ func (c *Coordinator) Delete(ctx context.Context, id beeline.AreaID) error {
 }
 
 // ResumeEnabled brings every already-enabled area back into service at boot.
-// Single-node, the in-memory index is empty after a restart, so every enabled
-// area is seeded from scratch (today's behavior). Distributed, the shared index
-// usually already holds the working set: an area whose pairs survive is only
+// The shared index usually already holds the working set: an area whose pairs survive is only
 // projected (snapshot + freshness contract), preserving its throughput baseline
 // across head restarts, and only an area with no tracked pairs is seeded. Heads
 // booting simultaneously serialize on the boot-seed lock when the locker

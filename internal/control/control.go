@@ -501,7 +501,7 @@ func (c *Coordinator) Enable(ctx context.Context, id beeline.AreaID) (beeline.Ar
 }
 
 // Disable removes an area's pairs and cached estimates and marks it disabled. The
-// refresh pool stops working it. Disabling an already-disabled area is a no-op.
+// refresh pool stops working it. Disabling an already-disabled area deletes nothing.
 func (c *Coordinator) Disable(ctx context.Context, id beeline.AreaID) (beeline.Area, error) {
 	var out beeline.Area
 	err := c.locker.WithAreaLock(ctx, id, func(ctx context.Context) error {
@@ -1347,12 +1347,12 @@ func (c *Coordinator) eagerSeedPairs(area *beeline.Area, layer beeline.Layer, ce
 }
 
 // unseedLocked removes an area's pairs and cached estimates and forgets its routing
-// snapshot. It is a no-op for an area that is not enabled. Callers hold c.mu.
+// snapshot. The shared teardown runs whether or not this head has the area in its
+// snapshot: another head may have enabled it since this one last resynced, and the
+// snapshot says nothing about what the shared index holds. Both deletes are
+// idempotent, so an area with no working set costs two empty statements. Callers
+// hold c.mu.
 func (c *Coordinator) unseedLocked(ctx context.Context, id beeline.AreaID) error {
-	if _, ok := c.enabled[id]; !ok {
-		return nil
-	}
-
 	if err := c.index.Unseed(ctx, id); err != nil {
 		return err
 	}

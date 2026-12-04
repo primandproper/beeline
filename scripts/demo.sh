@@ -247,7 +247,7 @@ fi
 # blind re-seed would create three MORE areas, silently doubling the working set
 # and invalidating every autoscaler number below.
 
-if curl -sf "${BASE}/_config_/areas" 2>/dev/null | grep -q '"id"'; then
+if grep -q '"id"' < <(curl -sf "${BASE}/_config_/areas" 2>/dev/null); then
   echo "▶ areas already exist in the shared Postgres — skipping the seed"
 else
   "${SCRIPT_DIR}/seed_demo_areas.sh" "${BASE}" "${DEMO_PROVIDER}" "${DEMO_LEASE}" >/dev/null

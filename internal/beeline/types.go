@@ -28,8 +28,8 @@ type LatLng struct {
 // for it to optionally carry a time-of-day bucket; the prototype keeps it to mode.
 type Profile string
 
-// AreaID identifies a configured service area. It is the SQLite areas.id (an
-// INTEGER PRIMARY KEY), and an int64 so PairKey stays a compact, comparable map
+// AreaID identifies a configured service area. It is the areas table's id column,
+// and an int64 so PairKey stays a compact, comparable map
 // key even with millions of pairs held in memory. The zero value means "no area"
 // — a pair not attributed to any configured area (e.g. an out-of-area demand read).
 type AreaID int64

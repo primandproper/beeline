@@ -50,8 +50,7 @@ The application is a **Cobra CLI**. Three subcommands:
   layer selection, not yet used). Multiple areas can be enabled at once; each partitions the shared
   store/index by its `AreaID`. The routing engine is
   a **Haversine** stand-in (great-circle distance ÷ per-profile speed) behind the same `RoutingEngine`
-  interface a real engine (OSRM/Valhalla) would implement. The hot store and freshness index are
-  in-memory (only area *definitions* are persisted). `serve` also serves an **embedded operator
+  interface a real engine (OSRM/Valhalla) would implement. `serve` also serves an **embedded operator
   console** at `/` (see `internal/webui/`) for creating areas from GeoJSON, enabling them, and
   watching the cache load.
 
@@ -391,7 +390,7 @@ FAILFAST=false scripts/test.sh -run TestConformance
 Linting runs in Docker (`golangci/golangci-lint` image). Formatting runs locally via `go tool` with
 `gci`, `goimports`, `fieldalignment`, `tagalign`, and `gofmt` (declared in the `tool` block of go.mod).
 
-This template does **not** vendor dependencies (primitives-go's dependency tree is large); builds and
+This repo does **not** vendor dependencies (primitives-go's dependency tree is large); builds and
 tests run against the module cache. Vendoring targets (`make vendor` / `make revendor`) exist for
 consumers who want them.
 

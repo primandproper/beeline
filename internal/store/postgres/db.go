@@ -1,9 +1,9 @@
 // Package postgres is beeline's shared coordination backend: the hot estimate
-// store in this file's pool, plus (in later phases) the freshness index,
-// operator config, and singleton-job election that let any number of identical
-// `serve` heads run over one database. It is the production counterpart of the
-// in-memory prototypes — distributed mode is opt-in via matrix.backend, and the
-// zero-dependency single-node path never imports a running Postgres.
+// store in this file's pool, plus the operator config and singleton-job
+// election that let any number of identical `serve` heads run over one
+// database (the freshness index over the same pool lives in
+// internal/freshness/postgres). It is the only backend `serve` has: the
+// in-memory store and index remain as test doubles, not as a deployment mode.
 package postgres
 
 import (

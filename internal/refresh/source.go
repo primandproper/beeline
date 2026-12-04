@@ -24,16 +24,23 @@ type WorkSource interface {
 	Submit(ctx context.Context, entries []beeline.Entry) error
 }
 
-// LocalSource adapts an in-process freshness index + store into a WorkSource: the
-// leader (and any single-node deployment) computes against its own state.
+// AreaGate reports whether an area is still enabled. A head's Coordinator is one.
+type AreaGate interface {
+	AreaEnabled(id beeline.AreaID) bool
+}
+
+// LocalSource adapts a head's freshness index + store into a WorkSource: a head
+// running its own refresh pool computes against the shared state directly.
 type LocalSource struct {
 	index beeline.FreshnessIndex
 	store beeline.Store
+	gate  AreaGate
 }
 
-// NewLocalSource wires a WorkSource over the given index and store.
-func NewLocalSource(index beeline.FreshnessIndex, store beeline.Store) *LocalSource {
-	return &LocalSource{index: index, store: store}
+// NewLocalSource wires a WorkSource over the given index and store. Submit drops
+// results for areas the gate reports disabled; a nil gate accepts every area.
+func NewLocalSource(index beeline.FreshnessIndex, store beeline.Store, gate AreaGate) *LocalSource {
+	return &LocalSource{index: index, store: store, gate: gate}
 }
 
 // Claim leases up to limit due pairs from the index.
@@ -45,7 +52,12 @@ func (s *LocalSource) Claim(ctx context.Context, limit int, lease time.Duration)
 // before marking, leaving the leases to expire and the pairs to be reclaimed. The
 // pool stamps one ComputedAt per claimed batch — not per flush — so any entry's
 // timestamp is the batch's, and using entries[0]'s for the whole call is exact.
+//
+// Results for an area disabled since the claim are dropped, as the follower submit
+// path drops them: the disable already purged the store, and a late Put would
+// resurrect estimates nothing will ever refresh or delete.
 func (s *LocalSource) Submit(ctx context.Context, entries []beeline.Entry) error {
+	entries = s.enabledOnly(entries)
 	if len(entries) == 0 {
 		return nil
 	}
@@ -60,4 +72,20 @@ func (s *LocalSource) Submit(ctx context.Context, entries []beeline.Entry) error
 	}
 
 	return s.index.MarkComputed(ctx, keys, entries[0].ComputedAt)
+}
+
+// enabledOnly returns the entries whose area the gate still reports enabled.
+func (s *LocalSource) enabledOnly(entries []beeline.Entry) []beeline.Entry {
+	if s.gate == nil {
+		return entries
+	}
+
+	kept := make([]beeline.Entry, 0, len(entries))
+	for pos := range entries {
+		if s.gate.AreaEnabled(entries[pos].Key.Area) {
+			kept = append(kept, entries[pos])
+		}
+	}
+
+	return kept
 }

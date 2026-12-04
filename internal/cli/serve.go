@@ -241,7 +241,7 @@ func (a *application) serve(ctx context.Context) error {
 	// coordinator: it seeds and serves work over /_work_/ and relies on followers
 	// for all compute.
 	if mcfg.RefreshWorkers > 0 {
-		pool := refresh.NewPool(coordinator, refresh.NewLocalSource(index, store), a.logger, refresh.Config{
+		pool := refresh.NewPool(coordinator, refresh.NewLocalSource(index, store, coordinator), a.logger, refresh.Config{
 			Workers: mcfg.RefreshWorkers,
 			Batch:   mcfg.RefreshBatch,
 			Lease:   mcfg.LeaseDuration,

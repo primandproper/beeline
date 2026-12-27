@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	loggingcfg "github.com/primandproper/primitives-go/v2/observability/logging/config"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	loggingcfg "github.com/primandproper/primitives-go/v3/observability/logging/config"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -76,7 +76,7 @@ func TestLoadFromFile(t *testing.T) {
 	// A complete config file must fully specify both observability and the matrix
 	// service; this is a minimal valid matrix block the success cases can embed.
 	const matrixJSON = `"matrix":{` +
-		`"server":{"port":8080,"startupDeadline":5000000000},` +
+		`"server":{"port":8080,"startupDeadline":"5s"},` +
 		`"backend":{"postgres":{"url":"postgres://localhost:5432/beeline"}},` +
 		`"profiles":{"car":13.9},"defaultProfile":"car",` +
 		`"targetTTL":60000000000,"leaseDuration":30000000000,` +

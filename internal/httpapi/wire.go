@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	"github.com/primandproper/primitives-go/v2/routing"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	"github.com/primandproper/primitives-go/v3/routing"
 )
 
 // The escape hatch handlers use to answer without returning an error:

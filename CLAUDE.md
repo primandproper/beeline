@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `github.com/primandproper/beeline` — a self-hostable server that precomputes travel-time/distance
 matrices between H3 cells and serves cached scalar estimates under a freshness contract. Built on
-[`github.com/primandproper/primitives-go/v2`](https://github.com/primandproper/primitives-go). Go 1.27.
+[`github.com/primandproper/primitives-go/v3`](https://github.com/primandproper/primitives-go). Go 1.27.
 See `beeline-design.md` for the full design; section references (§) below point into it.
 
 The application is a **Cobra CLI**. Three subcommands:
@@ -152,7 +152,7 @@ HTTP endpoints (default `:8080`):
   `application.pillars`.
 - `internal/config/` — assembles `observability.Config` and builds the pillars (slog logging + noop
   tracing/metrics/profiling by default). See `Config.NewPillars` for the upgrade path to real telemetry.
-  Two loaders use `primitives-go/v2/config`: `Load` overlays `BEELINE_`-prefixed environment
+  Two loaders use `primitives-go/v3/config`: `Load` overlays `BEELINE_`-prefixed environment
   variables on the flag/default-seeded config, and `LoadFromFile` decodes a complete JSON config file
   and then overlays the same environment variables. `Render` goes the other way: it validates typed
   `Config` objects and writes them to disk (see `make configs`). The matrix service is configured by

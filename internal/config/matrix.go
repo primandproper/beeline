@@ -8,9 +8,10 @@ import (
 
 	"github.com/primandproper/beeline/internal/beeline"
 
-	"github.com/primandproper/primitives-go/v2/httpclient"
-	retrycfg "github.com/primandproper/primitives-go/v2/retry/config"
-	serverhttp "github.com/primandproper/primitives-go/v2/server/http"
+	primitivesconfig "github.com/primandproper/primitives-go/v3/config"
+	"github.com/primandproper/primitives-go/v3/httpclient"
+	retrycfg "github.com/primandproper/primitives-go/v3/retry/config"
+	serverhttp "github.com/primandproper/primitives-go/v3/server/http"
 )
 
 // MatrixConfig is the configuration for the travel-time/distance matrix service
@@ -276,7 +277,7 @@ func defaultMatrixConfig() MatrixConfig {
 	return MatrixConfig{
 		Server: serverhttp.Config{
 			Port:            8080,
-			StartupDeadline: 5 * time.Second,
+			StartupDeadline: primitivesconfig.Duration(5 * time.Second),
 		},
 		Profiles: map[string]float64{
 			"car":  13.9, // ~50 km/h
@@ -319,16 +320,15 @@ func defaultMatrixConfig() MatrixConfig {
 			Port:        8081,
 			Workers:     4,
 			IdleBackoff: time.Second,
-			HTTP:        httpclient.Config{Timeout: 10 * time.Second},
+			HTTP:        httpclient.Config{Timeout: primitivesconfig.Duration(10 * time.Second)},
 			// The ceiling stays well under a claim cycle: a retried claim should
 			// ride out a leader restart, not stall a worker that could be idling
 			// and re-claiming instead.
 			Retry: retrycfg.Config{
 				MaxAttempts:  3,
-				InitialDelay: 100 * time.Millisecond,
-				MaxDelay:     2 * time.Second,
+				InitialDelay: primitivesconfig.Duration(100 * time.Millisecond),
+				MaxDelay:     primitivesconfig.Duration(2 * time.Second),
 				Multiplier:   2,
-				UseJitter:    true,
 			},
 		},
 	}

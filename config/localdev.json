@@ -27,7 +27,7 @@
 		},
 		"defaultProfile": "car",
 		"server": {
-			"startupDeadline": 5000000000,
+			"startupDeadline": "5s",
 			"port": 8080
 		},
 		"backend": {
@@ -50,13 +50,12 @@
 			"leaderURL": "http://localhost:8080",
 			"retry": {
 				"maxAttempts": 3,
-				"initialDelay": 100000000,
-				"maxDelay": 2000000000,
-				"multiplier": 2,
-				"useJitter": true
+				"initialDelay": "100ms",
+				"maxDelay": "2s",
+				"multiplier": 2
 			},
 			"http": {
-				"timeout": 10000000000
+				"timeout": "10s"
 			},
 			"idleBackoff": 1000000000,
 			"workers": 4,

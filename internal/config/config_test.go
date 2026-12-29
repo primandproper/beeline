@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	loggingcfg "github.com/primandproper/primitives-go/v2/observability/logging/config"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	loggingcfg "github.com/primandproper/primitives-go/v3/observability/logging/config"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -76,7 +76,7 @@ func TestLoadFromFile(t *testing.T) {
 	// A complete config file must fully specify both observability and the matrix
 	// service; this is a minimal valid matrix block the success cases can embed.
 	const matrixJSON = `"matrix":{` +
-		`"server":{"port":8080,"startupDeadline":5000000000},` +
+		`"server":{"port":8080,"startupDeadline":"5s"},` +
 		`"backend":{"postgres":{"url":"postgres://localhost:5432/beeline"}},` +
 		`"profiles":{"car":13.9},"defaultProfile":"car",` +
 		`"targetTTL":60000000000,"leaseDuration":30000000000,` +
@@ -120,6 +120,27 @@ func TestLoadFromFile(t *testing.T) {
 
 		_, err := LoadFromFile(context.Background(), path)
 		require.Error(t, err)
+	})
+
+	t.Run("a setting nothing reads is refused", func(t *testing.T) {
+		t.Setenv(EnvVarPrefix+"OBSERVABILITY_LOGING_LEVEL", "error")
+
+		path := filepath.Join(t.TempDir(), "config.json")
+		require.NoError(t, os.WriteFile(path, []byte(`{"observabilty":{}}`), 0o600))
+
+		_, err := LoadFromFile(context.Background(), path)
+		require.Error(t, err)
+		assert.ErrorContains(t, err, `"observabilty"`)
+		assert.ErrorContains(t, err, EnvVarPrefix+"OBSERVABILITY_LOGING_LEVEL")
+	})
+
+	t.Run("the root command's own variables are not settings", func(t *testing.T) {
+		t.Setenv(EnvVarPrefix+"CONFIG_FILEPATH", "config.json")
+		t.Setenv(EnvVarPrefix+"LOG_LEVEL", "debug")
+		t.Setenv(EnvVarPrefix+"SERVICE_NAME", "custom")
+
+		_, err := Load(context.Background(), Options{})
+		require.NoError(t, err)
 	})
 
 	t.Run("a missing file is an error", func(t *testing.T) {

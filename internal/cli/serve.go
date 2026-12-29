@@ -15,9 +15,9 @@ import (
 	"github.com/primandproper/beeline/internal/telemetry"
 	"github.com/primandproper/beeline/internal/webui"
 
-	"github.com/primandproper/primitives-go/v2/eventcapture/jsonl"
-	chibackend "github.com/primandproper/primitives-go/v2/routing/backends/chi"
-	serverhttp "github.com/primandproper/primitives-go/v2/server/http"
+	"github.com/primandproper/primitives-go/v3/eventcapture/jsonl"
+	chibackend "github.com/primandproper/primitives-go/v3/routing/backends/chi"
+	serverhttp "github.com/primandproper/primitives-go/v3/server/http"
 
 	"github.com/spf13/cobra"
 )

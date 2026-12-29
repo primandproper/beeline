@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/primandproper/primitives-go/v2/healthcheck"
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	"github.com/primandproper/primitives-go/v2/routing"
+	"github.com/primandproper/primitives-go/v3/healthcheck"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	"github.com/primandproper/primitives-go/v3/routing"
 )
 
 // readyProbeTimeout bounds the leader liveness probe behind /_ops_/ready, so a
@@ -45,7 +45,8 @@ func (c leaderChecker) Check(ctx context.Context) error {
 func RegisterHealth(router *routing.Router, f *Follower, logger logging.Logger) error {
 	logger = logging.EnsureLogger(logger)
 
-	registry, err := healthcheck.NewRegistry(healthcheck.WithLogger(logger))
+	// No reuse between probes: readiness is the leader's reachability right now.
+	registry, err := healthcheck.NewRegistry(healthcheck.WithLogger(logger), healthcheck.WithMinInterval(0))
 	if err != nil {
 		return fmt.Errorf("building the follower health registry: %w", err)
 	}

@@ -12,11 +12,12 @@ import (
 	"github.com/primandproper/beeline/internal/httpapi"
 	"github.com/primandproper/beeline/internal/refresh"
 
-	circuitbreakingcfg "github.com/primandproper/primitives-go/v2/circuitbreaking/config"
-	"github.com/primandproper/primitives-go/v2/httpclient"
-	retrycfg "github.com/primandproper/primitives-go/v2/retry/config"
-	chibackend "github.com/primandproper/primitives-go/v2/routing/backends/chi"
-	serverhttp "github.com/primandproper/primitives-go/v2/server/http"
+	circuitbreakingcfg "github.com/primandproper/primitives-go/v3/circuitbreaking/config"
+	primitivesconfig "github.com/primandproper/primitives-go/v3/config"
+	"github.com/primandproper/primitives-go/v3/httpclient"
+	retrycfg "github.com/primandproper/primitives-go/v3/retry/config"
+	chibackend "github.com/primandproper/primitives-go/v3/routing/backends/chi"
+	serverhttp "github.com/primandproper/primitives-go/v3/server/http"
 
 	"github.com/spf13/cobra"
 )
@@ -83,8 +84,7 @@ func (a *application) work(ctx context.Context, leaderURL string) error {
 		return err
 	}
 
-	httpCfg := fcfg.HTTP
-	httpCfg.EnsureDefaults()
+	httpCfg := fcfg.HTTP.WithDefaults()
 
 	// A breaker on the leader client: once the leader stops answering, claims
 	// fail immediately and every worker falls back to its idle backoff rather
@@ -164,7 +164,7 @@ func (a *application) work(ctx context.Context, leaderURL string) error {
 
 	srv, err := serverhttp.NewHTTPServer(
 		ctx,
-		&serverhttp.Config{Port: fcfg.Port, StartupDeadline: 5 * time.Second},
+		&serverhttp.Config{Port: fcfg.Port, StartupDeadline: primitivesconfig.Duration(5 * time.Second)},
 		router,
 		serverhttp.WithLogger(a.logger),
 		serverhttp.WithTracerProvider(a.pillars.TracerProvider),

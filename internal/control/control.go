@@ -23,8 +23,8 @@ import (
 	"github.com/primandproper/beeline/internal/beeline"
 	"github.com/primandproper/beeline/internal/tessellate"
 
-	"github.com/primandproper/primitives-go/v2/distributedlock"
-	"github.com/primandproper/primitives-go/v2/distributedlock/noop"
+	"github.com/primandproper/primitives-go/v3/distributedlock"
+	"github.com/primandproper/primitives-go/v3/distributedlock/noop"
 )
 
 // AreasRepository persists service-area definitions. The SQLite store satisfies it;

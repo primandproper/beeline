@@ -12,7 +12,7 @@ import (
 	"github.com/primandproper/beeline/internal/geo"
 	"github.com/primandproper/beeline/internal/telemetry"
 
-	"github.com/primandproper/primitives-go/v2/observability/logging"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
 )
 
 // AreaRouter resolves a coordinate to the enabled service area that contains it. The

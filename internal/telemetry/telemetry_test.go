@@ -12,7 +12,7 @@ import (
 	"github.com/primandproper/beeline/internal/beeline"
 	"github.com/primandproper/beeline/internal/telemetry"
 
-	"github.com/primandproper/primitives-go/v2/eventcapture/jsonl"
+	"github.com/primandproper/primitives-go/v3/eventcapture/jsonl"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -162,7 +162,8 @@ func TestRecorderSinkRotatesAtMaxBytesAndPrunes(t *testing.T) {
 	go rec.Run()
 	require.NoError(t, rec.Close(context.Background()))
 
-	rotated, err := filepath.Glob(path + ".*")
+	// The stamp starts with the year; path.lock is the sink's own.
+	rotated, err := filepath.Glob(path + ".2*")
 	require.NoError(t, err)
 	assert.Len(t, rotated, 2, "pruning keeps at most maxFiles rotated siblings")
 

@@ -8,7 +8,7 @@ import (
 )
 
 // The Redis half of the hot-store benchmark gate (see the postgres sibling).
-// Self-provisions a Redis container unless BEELINE_TEST_REDIS_ADDR points at a
+// Self-provisions a Redis container unless TEST_BEELINE_REDIS_ADDR points at a
 // running server; skips only under -short.
 
 func BenchmarkBatchGet300k(b *testing.B) {

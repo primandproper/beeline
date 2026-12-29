@@ -2,7 +2,7 @@
 //
 // The database is resolved in this precedence:
 //
-//  1. BEELINE_TEST_POSTGRES_DSN is set — use it. One shared server for the whole
+//  1. TEST_BEELINE_POSTGRES_DSN is set — use it. One shared server for the whole
 //     run, which is what scripts/test.sh arranges, and what keeps a full suite
 //     to a single container instead of one per package binary.
 //  2. `go test -short` — skip, explicitly. This is the Docker-free fast loop
@@ -52,7 +52,7 @@ import (
 
 // EnvDSN is the environment variable that carries the test database URL. Set it
 // to reuse an already-running server instead of starting a container.
-const EnvDSN = "BEELINE_TEST_POSTGRES_DSN"
+const EnvDSN = "TEST_BEELINE_POSTGRES_DSN"
 
 // openTimeout bounds schema creation + migration for one test's setup.
 const openTimeout = 30 * time.Second

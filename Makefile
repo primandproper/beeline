@@ -202,7 +202,7 @@ test-short: $(ARTIFACTS_DIR)
 # the in-memory baseline, Postgres, and Redis. The numbers decide the blessed
 # distributed-mode hot store (postgres p95 < 1s keeps the single-dependency
 # default). The benchmarks provision their own containers, so this needs Docker
-# unless BEELINE_TEST_POSTGRES_DSN / BEELINE_TEST_REDIS_ADDR are exported.
+# unless TEST_BEELINE_POSTGRES_DSN / TEST_BEELINE_REDIS_ADDR are exported.
 .PHONY: bench-store
 bench-store:
 	$(SCRIPTS_DIR)/bench_store.sh

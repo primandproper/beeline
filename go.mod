@@ -162,5 +162,3 @@ tool (
 	golang.org/x/tools/cmd/goimports
 	golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment
 )
-
-replace github.com/primandproper/primitives-go/v3 => /Users/jeffrey/src/v3-test-fit/primitives-go-v3

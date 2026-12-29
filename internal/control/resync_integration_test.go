@@ -245,3 +245,68 @@ func TestConfigGenerationsMoveOnMutation(t *testing.T) {
 	assert.Equal(t, before[pgstore.ConfigKindProviders], after[pgstore.ConfigKindProviders],
 		"area mutations do not tick the providers channel")
 }
+
+// TestDisableOnLaggingHeadPurgesSharedIndex pins the teardown a Disable owes the
+// shared index even when the head handling it never projected the area: head A
+// enables, and head B takes the Disable before its config watcher has resynced.
+// The pairs head A seeded must still be gone, or they are claimed forever with
+// nobody left to accept the results.
+func TestDisableOnLaggingHeadPurgesSharedIndex(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := pgtest.OpenClient(t)
+	headA := newPgCoordinator(t, db)
+	headB := newPgCoordinator(t, db)
+
+	area, err := headA.Create(ctx, &control.CreateAreaInput{
+		Name:    "downtown",
+		GeoJSON: []byte(downtownGeoJSON),
+		Layers:  []beeline.Layer{{Resolution: 9}},
+	})
+	require.NoError(t, err)
+
+	_, err = headA.Enable(ctx, area.ID)
+	require.NoError(t, err)
+
+	seeded, err := headA.DebtForArea(ctx, area.ID)
+	require.NoError(t, err)
+	require.Positive(t, seeded.WorkingSet, "head A's Enable seeded the shared index")
+
+	require.False(t, headB.AreaEnabled(area.ID), "head B has not resynced yet")
+
+	disabled, err := headB.Disable(ctx, area.ID)
+	require.NoError(t, err)
+	assert.False(t, disabled.Enabled)
+
+	after, err := headB.DebtForArea(ctx, area.ID)
+	require.NoError(t, err)
+	assert.Zero(t, after.WorkingSet, "the Disable unseeded the pairs head A seeded")
+}
+
+// TestDeleteOnLaggingHeadPurgesSharedIndex is the same contract for Delete,
+// which tears the working set down through the same path.
+func TestDeleteOnLaggingHeadPurgesSharedIndex(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db := pgtest.OpenClient(t)
+	headA := newPgCoordinator(t, db)
+	headB := newPgCoordinator(t, db)
+
+	area, err := headA.Create(ctx, &control.CreateAreaInput{
+		Name:    "downtown",
+		GeoJSON: []byte(downtownGeoJSON),
+		Layers:  []beeline.Layer{{Resolution: 9}},
+	})
+	require.NoError(t, err)
+
+	_, err = headA.Enable(ctx, area.ID)
+	require.NoError(t, err)
+
+	require.NoError(t, headB.Delete(ctx, area.ID))
+
+	after, err := headB.DebtForArea(ctx, area.ID)
+	require.NoError(t, err)
+	assert.Zero(t, after.WorkingSet, "the Delete unseeded the pairs head A seeded")
+}

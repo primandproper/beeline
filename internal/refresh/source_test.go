@@ -45,7 +45,7 @@ func TestLocalSourceClaimAndSubmit(t *testing.T) {
 	ctx := context.Background()
 	store := memstore.New()
 	index := memindex.New(time.Minute, nil)
-	source := refresh.NewLocalSource(index, store)
+	source := refresh.NewLocalSource(index, store, nil)
 
 	pairs := testPairs(t, 3)
 	require.NoError(t, index.Seed(ctx, pairs))
@@ -92,7 +92,7 @@ func TestLocalSourceSubmitStoreErrorLeavesLease(t *testing.T) {
 		ctx := context.Background()
 
 		index := memindex.New(time.Minute, nil)
-		source := refresh.NewLocalSource(index, &failingStore{})
+		source := refresh.NewLocalSource(index, &failingStore{}, nil)
 
 		pairs := testPairs(t, 1)
 		require.NoError(t, index.Seed(ctx, pairs))
@@ -124,6 +124,44 @@ func TestLocalSourceSubmitStoreErrorLeavesLease(t *testing.T) {
 func TestLocalSourceSubmitEmptyIsNoop(t *testing.T) {
 	t.Parallel()
 
-	source := refresh.NewLocalSource(memindex.New(time.Minute, nil), memstore.New())
+	source := refresh.NewLocalSource(memindex.New(time.Minute, nil), memstore.New(), nil)
 	require.NoError(t, source.Submit(context.Background(), nil))
+}
+
+// areaGate reports only its listed areas as enabled.
+type areaGate map[beeline.AreaID]bool
+
+func (g areaGate) AreaEnabled(id beeline.AreaID) bool { return g[id] }
+
+func TestLocalSourceSubmitDropsDisabledAreas(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	store := memstore.New()
+	index := memindex.New(time.Minute, nil)
+	gate := areaGate{1: true}
+	source := refresh.NewLocalSource(index, store, gate)
+
+	pairs := testPairs(t, 2)
+	require.NoError(t, index.Seed(ctx, pairs))
+
+	claimed, err := source.Claim(ctx, 10, time.Minute)
+	require.NoError(t, err)
+	require.Len(t, claimed, 2)
+
+	// The area is disabled between the claim and the submit.
+	delete(gate, 1)
+
+	now := time.Now()
+	entries := make([]beeline.Entry, 0, len(claimed))
+	for _, key := range claimed {
+		entries = append(entries, beeline.Entry{Key: key, Duration: 60, Distance: 500, ComputedAt: now})
+	}
+	require.NoError(t, source.Submit(ctx, entries), "a dropped result is not a failed flush")
+
+	stored, err := store.BatchGet(ctx, claimed)
+	require.NoError(t, err)
+	for _, s := range stored {
+		assert.Nil(t, s, "nothing is written for an area disabled after the claim")
+	}
 }

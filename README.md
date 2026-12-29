@@ -1,20 +1,18 @@
 # beeline
 
-A batteries-included Go application template built on
+A self-hostable server that precomputes travel-time and distance matrices between
+[H3](https://h3geo.org) cells and serves the cached estimates under a freshness
+contract. Built on
 [`primandproper/primitives-go`](https://github.com/primandproper/primitives-go).
 
-Unlike a bare scaffold, this template ships a **real, runnable application**: a
-[Cobra](https://github.com/spf13/cobra) CLI that bootstraps the primitives-go
-observability suite (logging, tracing, metrics, profiling) with graceful
-shutdown, plus the full build/format/lint/test toolchain and CI to go with it.
-
-The CLI is meant to be your single entrypoint. Building a one-off tool? Add a
-subcommand. A long-running worker? Add a subcommand. An HTTP service? Add a
-`serve` subcommand that stands up `primitives-go`'s HTTP server. You start here.
+One binary, three subcommands: `serve` (a stateless head over shared Postgres:
+the read path, the control plane and an operator console), `work` (a compute-only
+follower that claims pairs from a head and submits results), and `version`. The
+design is in [`docs/beeline-design.md`](docs/beeline-design.md).
 
 ## Quickstart
 
-Requires **Go 1.26+**. [Docker](https://www.docker.com/) is used for linting and
+Requires **Go 1.27+**. [Docker](https://www.docker.com/) is used for linting and
 shellcheck. The demo additionally needs `kubectl` and [k3d](https://k3d.io)
 (`brew install k3d`) — it runs on a real Kubernetes cluster.
 
@@ -168,21 +166,6 @@ one stays idle. Cells are derived data: every layer's cell set is
 re-polyfilled from the area's GeoJSON at seed time, so replacing the polygon
 (PUT …/geojson) reshapes the whole area.
 
-## What's included
-
-- **A working CLI** — `cmd/main` → `internal/cli` (cobra root + `version`
-  subcommand), wired to the observability suite in `internal/config`.
-- **Observability out of the box** — structured slog logging; tracing, metrics,
-  and profiling default to noop so the binary is quiet and dependency-free until
-  you turn them on.
-- **`Makefile` + `scripts/`** — thin Makefile delegating to shellcheck-clean
-  scripts for build, format, lint, and test.
-- **`.golangci.yml`** — ~46 linters (golangci-lint v2), with `gci` + `gofmt`
-  formatters and a strict-but-practical policy.
-- **GitHub Actions** — `build`, `formatting`, `lint`, `shellcheck`, and
-  `unit tests`, each mirroring a `make` target and path-filtered.
-- **`CLAUDE.md`**, issue/PR templates, and a Go `.gitignore`.
-
 ## Common commands
 
 ```bash
@@ -218,48 +201,25 @@ in `internal/config/config.go` and call `observability.Config.NewPillars`
 
 ```
 cmd/main/             # entrypoint: signal-cancellable context -> cli.Execute
+cmd/tools/            # codegen behind `make configs`
+config/               # generated per-environment config files
+deploy/               # the Kubernetes deployment behind `make demo`
+docs/                 # the design documents
 internal/cli/         # cobra root command, observability bootstrap, subcommands
-internal/config/      # assembles observability.Config and builds the pillars
+internal/config/      # config loading and the observability pillars
+internal/control/     # the area and provider control plane
+internal/freshness/   # the freshness index (Postgres, plus an in-memory test double)
+internal/refresh/     # the refresh worker pool
+internal/follower/    # the `work` subcommand's client
+internal/query/       # the read path
+internal/httpapi/     # HTTP routes
+internal/store/       # the hot estimate store and the Postgres backend
+internal/webui/       # the embedded operator console
 version/              # build metadata, injected via -ldflags by scripts/build.sh
-scripts/              # build/format/lint/test/shellcheck helpers
-.github/workflows/    # CI mirroring the make targets
+scripts/              # the logic behind the make targets
 ```
 
-## Make it yours
-
-After creating a repository from this template, run the rename script with your
-new module path. It rewrites every reference to this template's module path and
-app name, reformats the code, and then deletes itself — leaving no trace that the
-project started from a template:
-
-```bash
-./rename.sh github.com/acme/coolapp
-```
-
-Then confirm everything is wired up:
-
-```bash
-make setup && make build && make test
-```
-
-<details>
-<summary>What the script changes (in case you prefer to do it by hand)</summary>
-
-- **`go.mod`** — the `module` path.
-- **`Makefile`** — `THIS` (full module path) and `BINARY_NAME`.
-- **`.golangci.yml`** — the `prefix(...)` entries under `formatters.gci.sections`
-  (this module and its org).
-- **`scripts/`** — the module path in `scripts/test.sh` and
-  `scripts/format_imports.sh`, and `VERSION_PKG` in `scripts/build.sh`.
-- **`internal/`** — `DefaultServiceName` and the `BEELINE_*` env-var prefixes.
-- **`CLAUDE.md`** and this **`README.md`** — project details.
-
-The `Makefile` `THIS` variable must be the full module path, because
-`scripts/format_imports.sh` runs `dirname` on it to derive the org-level import
-prefix (section 3 of the `gci` ordering). `primitives-go` (also under
-`github.com/primandproper`) intentionally moves to the third-party import group
-once your module lives under a different org.
-</details>
+[`CLAUDE.md`](CLAUDE.md) describes each package in detail.
 
 ## License
 

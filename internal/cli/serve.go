@@ -25,8 +25,8 @@ import (
 // serveShutdownTimeout bounds how long we wait for in-flight requests to drain.
 const serveShutdownTimeout = 10 * time.Second
 
-// newServeCommand returns the `serve` subcommand: it opens the SQLite area store,
-// seeds the freshness index from any already-enabled areas, starts the background
+// newServeCommand returns the `serve` subcommand: it connects to the shared Postgres
+// backend, resumes any already-enabled areas, starts the background
 // refresh loop, and serves the read path (`/estimate`), the freshness contract
 // (`/_ops_/freshness`), and the area control plane (`/_config_/areas`) over HTTP. A
 // fresh database has no areas, so nothing refreshes until one is created and enabled.
@@ -71,10 +71,6 @@ func (a *application) serve(ctx context.Context) error {
 		}).Info("registered simulated-network-latency routing provider")
 	}
 
-	// Backend selection: memory (the default) keeps everything in process; a
-	// configured matrix.backend moves the hot store — and, in distributed mode,
-	// the coordination state — into shared Postgres/Redis so multiple heads can
-	// serve one working set.
 	// Engine construction for this process: every network-backed provider gets
 	// its own circuit breaker, so a dead OSRM server sheds load instead of
 	// paying a client timeout on every refresh and read-path miss.
@@ -93,8 +89,8 @@ func (a *application) serve(ctx context.Context) error {
 	// published to followers as a content-hashed catalog). The global freshness knobs
 	// seed a new area's per-area contract when the operator leaves them unset; each
 	// area then stores and honors its own values. The area/provider repositories (and
-	// the cross-head mutation locker) come from the backend: local SQLite single-node,
-	// shared Postgres distributed.
+	// the cross-head mutation locker) come from the backend, which is always shared
+	// Postgres.
 	coordinator, err := control.New(&control.Config{
 		Areas:     backend.areas,
 		Providers: backend.providers,
@@ -241,7 +237,7 @@ func (a *application) serve(ctx context.Context) error {
 	// coordinator: it seeds and serves work over /_work_/ and relies on followers
 	// for all compute.
 	if mcfg.RefreshWorkers > 0 {
-		pool := refresh.NewPool(coordinator, refresh.NewLocalSource(index, store), a.logger, refresh.Config{
+		pool := refresh.NewPool(coordinator, refresh.NewLocalSource(index, store, coordinator), a.logger, refresh.Config{
 			Workers: mcfg.RefreshWorkers,
 			Batch:   mcfg.RefreshBatch,
 			Lease:   mcfg.LeaseDuration,
@@ -362,9 +358,11 @@ func (a *application) runConfigWatcher(ctx context.Context, coordinator *control
 // enabled area that is due on its own SweepInterval. It runs until ctx is cancelled.
 // With a gate (distributed mode), every head keeps ticking but only the tick's
 // advisory-lock winner sweeps — per-tick election means zero session bookkeeping
-// and automatic failover on the next tick after a holder dies. Sweeps are
-// idempotent deletes, so the per-head lastSwept cadence state at worst costs one
-// extra sweep after a failover.
+// and automatic failover on the next tick after a holder dies. The lock keeps
+// two heads from sweeping at once; it does not ration sweeps. The lastSwept
+// cadence state is per head, so each head sweeps a due area the first time it
+// wins a tick, and N heads sweep each area up to N times per SweepInterval.
+// Sweeps are idempotent deletes, so the repeats cost statements, not correctness.
 func (a *application) runSweeper(
 	ctx context.Context,
 	coordinator *control.Coordinator,

@@ -15,7 +15,7 @@ COVERAGE_OUT  := $(ARTIFACTS_DIR)/coverage.out
 TOTAL_PACKAGE_LIST := `go list $(THIS)/...`
 
 # CONTAINER VERSIONS
-LINTER_IMAGE        := golangci/golangci-lint:v2.13.1
+LINTER_IMAGE        := golangci/golangci-lint:v2.14.0
 SHELLCHECK_IMAGE    := koalaman/shellcheck:stable
 SQL_GENERATOR_IMAGE := sqlc/sqlc:1.26.0
 

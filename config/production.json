@@ -14,7 +14,7 @@
 		},
 		"defaultProfile": "car",
 		"server": {
-			"startupDeadline": 5000000000,
+			"startupDeadline": "5s",
 			"port": 8080
 		},
 		"backend": {

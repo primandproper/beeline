@@ -12,7 +12,7 @@
 # any. That also makes the measurement fairer than the old shared-server
 # preamble did: each backend gets its own container, so the Postgres and Redis
 # runs cannot contend for one host's resources. Export
-# BEELINE_TEST_POSTGRES_DSN / BEELINE_TEST_REDIS_ADDR to benchmark against
+# TEST_BEELINE_POSTGRES_DSN / TEST_BEELINE_REDIS_ADDR to benchmark against
 # specific servers instead — which is what you want for a number that is
 # supposed to mean something about production hardware.
 #

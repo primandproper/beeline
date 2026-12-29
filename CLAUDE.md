@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `github.com/primandproper/beeline` — a self-hostable server that precomputes travel-time/distance
 matrices between H3 cells and serves cached scalar estimates under a freshness contract. Built on
-[`github.com/primandproper/primitives-go/v2`](https://github.com/primandproper/primitives-go). Go 1.27.
+[`github.com/primandproper/primitives-go/v3`](https://github.com/primandproper/primitives-go). Go 1.27.
 See `beeline-design.md` for the full design; section references (§) below point into it.
 
 The application is a **Cobra CLI**. Three subcommands:
@@ -151,7 +151,7 @@ HTTP endpoints (default `:8080`):
   `application.pillars`.
 - `internal/config/` — assembles `observability.Config` and builds the pillars (slog logging + noop
   tracing/metrics/profiling by default). See `Config.NewPillars` for the upgrade path to real telemetry.
-  Two loaders use `primitives-go/v2/config`: `Load` overlays `BEELINE_`-prefixed environment
+  Two loaders use `primitives-go/v3/config`: `Load` overlays `BEELINE_`-prefixed environment
   variables on the flag/default-seeded config, and `LoadFromFile` decodes a complete JSON config file
   and then overlays the same environment variables. `Render` goes the other way: it validates typed
   `Config` objects and writes them to disk (see `make configs`). The matrix service is configured by
@@ -225,7 +225,7 @@ HTTP endpoints (default `:8080`):
   `AdvisoryLocker` (beeline's names for per-area mutation locks, janitor try-lock and boot-seed lock
   over primitives-go's `distributedlock` transaction-scoped Postgres `ScopedLocker`), and `pgtest/`
   (test helper: one random schema per test — `Open` for the pool, `OpenClient` for the
-  `database.Client`). `pgtest` **self-provisions**: it uses `BEELINE_TEST_POSTGRES_DSN` when set,
+  `database.Client`). `pgtest` **self-provisions**: it uses `TEST_BEELINE_POSTGRES_DSN` when set,
   skips under `go test -short`, and otherwise starts one `testcontainers` Postgres per test binary
   (via primitives-go's `testutils/containers`, reaped by Ryuk at process exit). A missing Docker daemon
   is a hard failure, never a silent skip — that asymmetry is deliberate and is why the distributed
@@ -233,7 +233,7 @@ HTTP endpoints (default `:8080`):
   `RUN_CONTAINER_TESTS` convention, which defaults to skipping.
 - `internal/store/redis/` — the optional Redis hot `Store` (go-redis/v9): pipelined MGET/MSET over
   fixed 24-byte binary values; only cached scalars live here, never coordination state. Its
-  `redistest/` helper mirrors `pgtest`'s resolution order (`BEELINE_TEST_REDIS_ADDR` → `-short` skip
+  `redistest/` helper mirrors `pgtest`'s resolution order (`TEST_BEELINE_REDIS_ADDR` → `-short` skip
   → container) and wraps primitives-go's `testutils/containers/redistest` rather than driving
   testcontainers directly. Isolation is by random area ID, not database, so one server serves every
   parallel test.
@@ -371,7 +371,7 @@ make test-short     # The Docker-free fast loop: -short makes the container-back
 make bench-store    # The hot-store benchmark gate: 300k-key BatchGet p50/p95 for memory,
                     # Postgres, and Redis (decides the blessed distributed default). The benchmarks
                     # provision their own containers, so it needs Docker unless
-                    # BEELINE_TEST_POSTGRES_DSN / BEELINE_TEST_REDIS_ADDR are exported.
+                    # TEST_BEELINE_POSTGRES_DSN / TEST_BEELINE_REDIS_ADDR are exported.
 ```
 
 Run a single test:

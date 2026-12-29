@@ -5,12 +5,13 @@ import (
 
 	"github.com/primandproper/beeline/internal/config"
 
-	"github.com/primandproper/primitives-go/v2/httpclient"
-	"github.com/primandproper/primitives-go/v2/observability"
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	loggingcfg "github.com/primandproper/primitives-go/v2/observability/logging/config"
-	retrycfg "github.com/primandproper/primitives-go/v2/retry/config"
-	serverhttp "github.com/primandproper/primitives-go/v2/server/http"
+	primitivesconfig "github.com/primandproper/primitives-go/v3/config"
+	"github.com/primandproper/primitives-go/v3/httpclient"
+	"github.com/primandproper/primitives-go/v3/observability"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	loggingcfg "github.com/primandproper/primitives-go/v3/observability/logging/config"
+	retrycfg "github.com/primandproper/primitives-go/v3/retry/config"
+	serverhttp "github.com/primandproper/primitives-go/v3/server/http"
 )
 
 // carProfile is the profile every environment routes by default.
@@ -49,7 +50,7 @@ func buildLocalDevConfig() *config.Config {
 		Matrix: config.MatrixConfig{
 			Server: serverhttp.Config{
 				Port:            8080,
-				StartupDeadline: 5 * time.Second,
+				StartupDeadline: primitivesconfig.Duration(5 * time.Second),
 			},
 			Profiles:       defaultProfiles(),
 			DefaultProfile: carProfile,
@@ -114,15 +115,14 @@ func buildLocalDevConfig() *config.Config {
 				Port:        8081,
 				Workers:     4,
 				IdleBackoff: time.Second,
-				HTTP:        httpclient.Config{Timeout: 10 * time.Second},
+				HTTP:        httpclient.Config{Timeout: primitivesconfig.Duration(10 * time.Second)},
 				// A leader restart costs a short backoff instead of a wasted
 				// claim cycle; a 4xx is never retried.
 				Retry: retrycfg.Config{
 					MaxAttempts:  3,
-					InitialDelay: 100 * time.Millisecond,
-					MaxDelay:     2 * time.Second,
+					InitialDelay: primitivesconfig.Duration(100 * time.Millisecond),
+					MaxDelay:     primitivesconfig.Duration(2 * time.Second),
 					Multiplier:   2,
-					UseJitter:    true,
 				},
 			},
 			TargetTTL:           30 * time.Second,
@@ -156,7 +156,7 @@ func buildClusterConfig() *config.Config {
 		Matrix: config.MatrixConfig{
 			Server: serverhttp.Config{
 				Port:            8080,
-				StartupDeadline: 5 * time.Second,
+				StartupDeadline: primitivesconfig.Duration(5 * time.Second),
 			},
 			Profiles:       defaultProfiles(),
 			DefaultProfile: carProfile,
@@ -177,15 +177,14 @@ func buildClusterConfig() *config.Config {
 				Port:        8081,
 				Workers:     4,
 				IdleBackoff: time.Second,
-				HTTP:        httpclient.Config{Timeout: 10 * time.Second},
+				HTTP:        httpclient.Config{Timeout: primitivesconfig.Duration(10 * time.Second)},
 				// A leader restart costs a short backoff instead of a wasted
 				// claim cycle; a 4xx is never retried.
 				Retry: retrycfg.Config{
 					MaxAttempts:  3,
-					InitialDelay: 100 * time.Millisecond,
-					MaxDelay:     2 * time.Second,
+					InitialDelay: primitivesconfig.Duration(100 * time.Millisecond),
+					MaxDelay:     primitivesconfig.Duration(2 * time.Second),
 					Multiplier:   2,
-					UseJitter:    true,
 				},
 			},
 			TargetTTL:           30 * time.Second,
@@ -213,7 +212,7 @@ func buildProductionConfig() *config.Config {
 		Matrix: config.MatrixConfig{
 			Server: serverhttp.Config{
 				Port:            8080,
-				StartupDeadline: 5 * time.Second,
+				StartupDeadline: primitivesconfig.Duration(5 * time.Second),
 			},
 			Profiles:       defaultProfiles(),
 			DefaultProfile: carProfile,

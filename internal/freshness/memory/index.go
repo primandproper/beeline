@@ -23,7 +23,7 @@ import (
 
 	"github.com/primandproper/beeline/internal/beeline"
 
-	"github.com/primandproper/primitives-go/v2/clock"
+	"github.com/primandproper/primitives-go/v3/clock"
 )
 
 // entry is the per-pair scheduling state.

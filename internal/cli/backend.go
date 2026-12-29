@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,8 +13,8 @@ import (
 	pgstore "github.com/primandproper/beeline/internal/store/postgres"
 	redisstore "github.com/primandproper/beeline/internal/store/redis"
 
-	"github.com/primandproper/primitives-go/v2/database"
-	"github.com/primandproper/primitives-go/v2/healthcheck"
+	"github.com/primandproper/primitives-go/v3/database"
+	"github.com/primandproper/primitives-go/v3/healthcheck"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -89,7 +90,11 @@ func (a *application) buildBackend(ctx context.Context, mcfg *config.MatrixConfi
 	handles.db = db
 	handles.pool = pool
 	if ready, ok := db.(healthcheck.DatabaseReadyChecker); ok {
-		handles.health.Register(healthcheck.NewDatabaseChecker("postgres", ready))
+		checker, checkerErr := healthcheck.NewDatabaseChecker("postgres", ready)
+		if checkerErr != nil {
+			return nil, errors.Join(checkerErr, db.Close())
+		}
+		handles.health.Register(checker)
 	}
 	handles.close = func() {
 		if closeErr := db.Close(); closeErr != nil {
@@ -153,7 +158,12 @@ func (a *application) attachHotStore(ctx context.Context, bcfg *config.BackendCo
 			return err
 		}
 		handles.store = store
-		handles.health.Register(healthcheck.NewCacheChecker("redis", store))
+		checker, err := healthcheck.NewCacheChecker("redis", store)
+		if err != nil {
+			handles.close()
+			return errors.Join(err, store.Close())
+		}
+		handles.health.Register(checker)
 		closeRest := handles.close
 		handles.close = func() {
 			if closeErr := store.Close(); closeErr != nil {

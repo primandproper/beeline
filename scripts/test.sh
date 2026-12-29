@@ -88,8 +88,9 @@ start_shared_containers() {
   wait_for "${PG_CONTAINER}" pg_isready -U beeline -d beeline
   wait_for "${REDIS_CONTAINER}" redis-cli ping
 
-  export BEELINE_TEST_POSTGRES_DSN="postgres://beeline:beeline@localhost:${PG_PORT}/beeline?sslmode=disable"
-  export BEELINE_TEST_REDIS_ADDR="localhost:${REDIS_PORT}"
+  # Not BEELINE_-prefixed: strict config loading refuses a BEELINE_ variable nothing reads.
+  export TEST_BEELINE_POSTGRES_DSN="postgres://beeline:beeline@localhost:${PG_PORT}/beeline?sslmode=disable"
+  export TEST_BEELINE_REDIS_ADDR="localhost:${REDIS_PORT}"
 }
 
 if [[ "${SELF_PROVISION}" != "true" ]]; then

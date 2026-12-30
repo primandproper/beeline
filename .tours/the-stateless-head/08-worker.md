@@ -2,7 +2,7 @@ This loop is all of the scheduling a worker does: ask for work, sleep if there i
 
 `p.source` is the `WorkSource` seam, and it has two implementations:
 
-- `LocalSource` (`source.go`): `Claim` is the index's `Claim`, and `Submit` is `store.Put` followed by `index.MarkComputed`. A head runs the pool this way when `refreshWorkers > 0`, as `config/localdev.json` does.
+- `LocalSource` (`source.go`): `Claim` is the index's `Claim`, and `Submit` drops results for areas disabled since the claim, then does `store.Put` followed by `index.MarkComputed`. A head runs the pool this way when `refreshWorkers > 0`, as `config/localdev.json` does.
 - `follower.Follower` (`internal/follower`): the same two calls as `POST /_work_/claim` and `POST /_work_/submit` against a head. This is the `work` subcommand.
 
 `config/cluster.json` and `config/production.json` both set `refreshWorkers` to 0, so in the deployed shape heads compute nothing and this loop runs only in followers. The head's side of that conversation is `internal/httpapi/work.go`, and its claim handler calls the same `Index.Claim` a local worker would. The two kinds of worker drain one queue in one priority order.

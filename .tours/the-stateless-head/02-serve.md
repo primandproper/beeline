@@ -18,4 +18,4 @@ What a head does lose when it is killed without a clean shutdown:
 
 None of the three feeds scheduling or correctness. The access stamps only inform demand decay, where the cutoffs are minutes.
 
-The comment inside the highlight that ends "local SQLite single-node, shared Postgres distributed" is stale, as is the "memory (the default)" comment just above it. There is one backend now, and `matrix.backend.postgres.url` is required. The design doc gives the reason for deleting the other one: keeping a per-head in-memory backend alive meant every design conversation carried a second set of operational semantics for a deployment nobody ran.
+There is one backend, and `matrix.backend.postgres.url` is required. A per-head in-memory one used to exist. The design doc gives the reason for deleting it: keeping it alive meant every design conversation carried a second set of operational semantics for a deployment nobody ran.

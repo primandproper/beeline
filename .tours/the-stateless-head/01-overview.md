@@ -25,7 +25,7 @@ The path, in the order a head lives it:
 
 Two naming traps before you start. "Leader" in this codebase means whichever head a follower's request happened to reach. And `internal/follower` is not the losing side of an election: it is the `work` subcommand's compute client. The elections in this system have no follower role at all; a head that loses one just skips a tick.
 
-Several comments on this path still describe a single-node mode with an in-memory index and SQLite. That build was deleted. Where a highlighted comment says otherwise, the step calls it out.
+A few comments off this path still mention SQLite or a single-node mode. That build was deleted: every head runs over shared Postgres, and the in-memory index survives only as a test double.
 
 ```docent-links
 - { kind: doc, title: "Design doc, section 8.2: stateless heads over shared Postgres", url: "https://github.com/primandproper/beeline/blob/main/docs/beeline-design.md" }

@@ -37,6 +37,9 @@ spec:
       # 10s HTTP drain + 5s freshness-index drain + 5s pillars flush ~= 20s worst
       # case (internal/cli/serve.go, internal/cli/backend.go), plus margin.
       terminationGracePeriodSeconds: 30
+      # The Services here are named beeline-*, so Kubernetes would add variables such
+      # as BEELINE_HEAD_SERVICE_HOST, which strict config loading refuses.
+      enableServiceLinks: false
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:

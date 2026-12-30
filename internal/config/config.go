@@ -26,13 +26,13 @@ import (
 	"log/slog"
 	"strings"
 
-	platformconfig "github.com/primandproper/primitives-go/v2/config"
-	"github.com/primandproper/primitives-go/v2/observability"
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	loggingcfg "github.com/primandproper/primitives-go/v2/observability/logging/config"
-	metricsnoop "github.com/primandproper/primitives-go/v2/observability/metrics/noop"
-	profilingnoop "github.com/primandproper/primitives-go/v2/observability/profiling/noop"
-	tracingnoop "github.com/primandproper/primitives-go/v2/observability/tracing/noop"
+	platformconfig "github.com/primandproper/primitives-go/v3/config"
+	"github.com/primandproper/primitives-go/v3/observability"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	loggingcfg "github.com/primandproper/primitives-go/v3/observability/logging/config"
+	metricsnoop "github.com/primandproper/primitives-go/v3/observability/metrics/noop"
+	profilingnoop "github.com/primandproper/primitives-go/v3/observability/profiling/noop"
+	tracingnoop "github.com/primandproper/primitives-go/v3/observability/tracing/noop"
 )
 
 // DefaultServiceName is the service name reported by the observability suite
@@ -100,12 +100,18 @@ func New(opts Options) *Config {
 }
 
 // envVarOptions returns the platform config options shared by every loader in
-// this package: the application's env var prefix and a debug hook that logs each
-// value the parser applies. Because the hook uses the standard-library slog
+// this package: the application's env var prefix, strict mode, which refuses a
+// setting nothing reads, and a debug hook that logs each value the parser applies. Because the hook uses the standard-library slog
 // default logger, these lines appear only when that logger is at debug level.
 func envVarOptions() []platformconfig.Option {
 	return []platformconfig.Option{
 		platformconfig.WithPrefix(EnvVarPrefix),
+		// The root command seeds its flags from these, so they are not settings.
+		platformconfig.WithStrict(
+			EnvVarPrefix+"CONFIG_FILEPATH",
+			EnvVarPrefix+"LOG_LEVEL",
+			EnvVarPrefix+"SERVICE_NAME",
+		),
 		platformconfig.WithOnSet(func(tag string, value any, isDefault bool) {
 			slog.Debug("config value set from environment",
 				slog.String("tag", tag),

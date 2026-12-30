@@ -21,9 +21,9 @@ import (
 	"github.com/primandproper/beeline/internal/query"
 	"github.com/primandproper/beeline/internal/tessellate"
 
-	"github.com/primandproper/primitives-go/v2/healthcheck"
-	"github.com/primandproper/primitives-go/v2/observability/logging"
-	"github.com/primandproper/primitives-go/v2/routing"
+	"github.com/primandproper/primitives-go/v3/healthcheck"
+	"github.com/primandproper/primitives-go/v3/observability/logging"
+	"github.com/primandproper/primitives-go/v3/routing"
 
 	"github.com/uber/h3-go/v4"
 )

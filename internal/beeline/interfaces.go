@@ -53,9 +53,9 @@ type Store interface {
 }
 
 // FreshnessIndex is the scheduling brain (§5.3): it tracks per-pair staleness and
-// hands workers the stalest keys under an atomic lease. The prototype backs it with
-// an in-memory structure; Postgres (SELECT … FOR UPDATE SKIP LOCKED) or a Redis
-// sorted set implement the same contract.
+// hands workers the stalest keys under an atomic lease. `serve` backs it with
+// Postgres (SELECT … FOR UPDATE SKIP LOCKED); the in-memory implementation is a test
+// double held to the same contract by the conformance suite.
 type FreshnessIndex interface {
 	// Seed adds keys to the working set (from ingestion/tessellation). Existing
 	// keys are left untouched.

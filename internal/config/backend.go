@@ -136,3 +136,5 @@ func (b *BackendConfig) validate() error {
 
 	return nil
 }
+
+func (p *PostgresConfig) GetLogQueries() bool { return false }

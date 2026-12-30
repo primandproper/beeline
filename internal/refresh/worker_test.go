@@ -198,7 +198,7 @@ func TestPoolComputesSeededPairs(t *testing.T) {
 	pairs := testPairs(t, 5)
 	require.NoError(t, index.Seed(ctx, pairs))
 
-	pool := refresh.NewPool(oneEngine{engine: engine}, refresh.NewLocalSource(index, store), nil, refresh.Config{
+	pool := refresh.NewPool(oneEngine{engine: engine}, refresh.NewLocalSource(index, store, nil), nil, refresh.Config{
 		Workers:     2,
 		Batch:       3,
 		Lease:       time.Minute,

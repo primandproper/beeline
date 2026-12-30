@@ -29,6 +29,9 @@ spec:
         role: worker
     spec:
       terminationGracePeriodSeconds: 30
+      # The Services here are named beeline-*, so Kubernetes would add variables such
+      # as BEELINE_HEAD_SERVICE_HOST, which strict config loading refuses.
+      enableServiceLinks: false
       # No initContainer, unlike the head: a follower tolerates an absent leader
       # by design (retry policy behind a circuit breaker, falling back to the
       # pool's idle backoff), and KEDA holds this deployment at zero until there

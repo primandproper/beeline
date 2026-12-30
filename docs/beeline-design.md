@@ -299,8 +299,9 @@ allocation proves insufficient.
 ### 8.1 The implemented protocol: `/_work_/claim` + `/_work_/submit`
 
 This is what shipped — the shared-leased-queue shape above, split over HTTP. The
-`serve` process is the **leader**: it owns the in-memory freshness index (the
-queue) and the hot store. Any number of `beeline work` processes are
+`serve` process is the **leader**: it fronts the freshness index (the queue)
+and the hot store. (When this section was written both lived in the leader's
+memory; §8.2 moved them into shared Postgres, so any head can play this role.) Any number of `beeline work` processes are
 **followers**. "Leader" here means "the process that owns the index," not an
 elected role — there is still no consensus and no membership. Followers are fully
 stateless: no database, no store, no index, just the claim→compute→submit loop
@@ -389,8 +390,10 @@ Error surface: both endpoints answer 400 for a malformed body or negative/
 oversized values and 500 for an index/store failure. The follower treats any
 non-200 as an error carrying the (truncated) response body.
 
-**Failure semantics: idempotent by construction.** The protocol has no acks, no
-retries, no session state, because none are needed:
+**Failure semantics: idempotent by construction.** The protocol has no acks and
+no session state, and needs no retries to stay correct (the follower does retry
+claim/submit round trips under a `retry.Policy` behind a circuit breaker, but
+only to waste less work):
 
 - A follower that dies, hangs, or loses connectivity simply lets its leases
   expire; the pairs become claimable again and another worker recomputes them.

@@ -13,9 +13,10 @@ import (
 	"github.com/primandproper/beeline/internal/engine/registry"
 	"github.com/primandproper/beeline/internal/follower"
 
-	"github.com/primandproper/primitives-go/v2/circuitbreaking"
-	"github.com/primandproper/primitives-go/v2/retry"
-	retrycfg "github.com/primandproper/primitives-go/v2/retry/config"
+	"github.com/primandproper/primitives-go/v3/circuitbreaking"
+	primitivesconfig "github.com/primandproper/primitives-go/v3/config"
+	"github.com/primandproper/primitives-go/v3/retry"
+	retrycfg "github.com/primandproper/primitives-go/v3/retry/config"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,8 +29,8 @@ func fastPolicy(t *testing.T, maxAttempts uint) retry.Policy {
 
 	policy, err := retrycfg.NewExponentialBackoffPolicy(retrycfg.Config{
 		MaxAttempts:  maxAttempts,
-		InitialDelay: time.Millisecond,
-		MaxDelay:     2 * time.Millisecond,
+		InitialDelay: primitivesconfig.Duration(time.Millisecond),
+		MaxDelay:     primitivesconfig.Duration(2 * time.Millisecond),
 		Multiplier:   2,
 	})
 	require.NoError(t, err)

@@ -1,7 +1,7 @@
 // Package redistest opens Redis stores for integration tests, mirroring
 // pgtest's resolution order exactly:
 //
-//  1. BEELINE_TEST_REDIS_ADDR is set — use it.
+//  1. TEST_BEELINE_REDIS_ADDR is set — use it.
 //  2. `go test -short` — skip, explicitly.
 //  3. Otherwise start a container, once per test binary. A missing Docker daemon
 //     is a hard failure here, not a skip.
@@ -33,14 +33,14 @@ import (
 	"github.com/primandproper/beeline/internal/config"
 	redisstore "github.com/primandproper/beeline/internal/store/redis"
 
-	platformredistest "github.com/primandproper/primitives-go/v2/testutils/containers/redistest"
+	platformredistest "github.com/primandproper/primitives-go/v3/testutils/containers/redistest"
 
 	"github.com/stretchr/testify/require"
 )
 
 // EnvAddr is the environment variable that carries the test Redis address. Set
 // it to reuse an already-running server instead of starting a container.
-const EnvAddr = "BEELINE_TEST_REDIS_ADDR"
+const EnvAddr = "TEST_BEELINE_REDIS_ADDR"
 
 // shared is the one Redis this test binary uses. Started at most once, never
 // explicitly terminated — Ryuk reaps it at process exit. See pgtest for the

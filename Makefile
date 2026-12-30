@@ -94,8 +94,12 @@ golang_lint:
 shellcheck:
 	@$(SCRIPTS_DIR)/shellcheck.sh $(CONTAINER_RUNNER) $(SHELLCHECK_IMAGE) $(SCRIPTS_DIR)
 
+.PHONY: lint_tours
+lint_tours:
+	@$(SCRIPTS_DIR)/lint_tours.sh
+
 .PHONY: lint
-lint: golang_lint shellcheck
+lint: golang_lint shellcheck lint_tours
 
 ## GENERATED FILES
 

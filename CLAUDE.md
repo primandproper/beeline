@@ -360,7 +360,7 @@ make demo           # the deployment on a local k3s cluster (k3d): Postgres (coo
                     # the only deployment shape.
 make demo-down      # Delete a cluster left behind by KEEP_CLUSTER=true.
 make format         # Format all Go code (imports, field alignment, tag alignment, gofmt)
-make lint           # Run golangci-lint (Docker) + shellcheck
+make lint           # Run golangci-lint (Docker) + shellcheck + the code tour check
 make test           # Run tests (race detector, shuffle, failfast) against real Postgres + Redis;
                     # excludes cmd packages. Nothing silently skips: the suite provisions its own
                     # containers, and this target starts one server of each kind up front so the
@@ -443,6 +443,18 @@ because `format_imports.sh` runs `dirname` on it to derive the org-level prefix.
   `--context k3d-beeline-local` explicitly. The demo never reads or changes your current context
   (`switchCurrentContext: false` in the k3d config), so whatever cluster you were pointed at stays
   the one you are pointed at. Keep it that way when adding commands.
+
+## Code tours
+
+`.tours/` holds guided tours of this code, walked with [Docent](https://github.com/primandproper/docent). Keeping them
+true is part of changing the code:
+
+- If your change edits code a tour points at, or makes a tour's prose untrue, update the tour in the same PR.
+- `make lint_tours` names the steps whose code changed. Code that only moved passes. It can't see prose made wrong by
+  a change elsewhere, so look for that yourself: `rg <name> .tours` for whatever you renamed or removed.
+- For each step it names, read the step and fix what's no longer true, then run
+  `docent stamp --working-tree <tour>`. Never stamp without reading: the stamp says the step is still right.
+- `docent guide` is the authoring guide. New code doesn't need a new tour unless one is asked for.
 
 ## Linting
 

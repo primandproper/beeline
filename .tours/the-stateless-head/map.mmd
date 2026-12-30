@@ -1,0 +1,9 @@
+flowchart LR
+    caller([Caller]) e1@--> head["serve head (any of N)"]
+    operator([Operator]) e2@--> head
+    follower["work follower (any of M)"] e3@--> head
+    head e4@--> config[("areas, providers, config_version")]
+    head e5@--> locks[("advisory locks")]
+    head e6@--> index[("pair_freshness")]
+    head e7@--> store[("estimates: Postgres or Redis")]
+    head e8@--> engine["Routing engine"]
